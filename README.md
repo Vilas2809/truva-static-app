@@ -74,18 +74,28 @@ service isn't used in production — deploy with **`docker-compose.coolify.yml`*
 instead, which only defines `backend` and `frontend`.
 
 1. **Database**: create a Postgres resource in Coolify (rather than running `db`
-   in the compose file) and copy its internal connection string.
+   in the compose file) and copy its internal connection string. Coolify gives
+   you a `postgres://user:password@<container-name>:5432/<db>` URL — rewrite
+   the scheme to `postgresql+asyncpg://` for `DATABASE_URL` since the backend
+   uses SQLAlchemy's async driver.
 2. **New resource**: in Coolify, create a "Docker Compose" application from this
    repo, pointing it at `docker-compose.coolify.yml`.
-3. **Domains**: assign two domains in the Coolify UI — one to `frontend` (port
-   `80`), one to `backend` (port `8000`) — e.g. `app.example.com` and
-   `api.example.com`. Coolify handles SSL for both.
-4. **Environment variables**: set the variables listed in
-   `.env.coolify.example` in the Coolify UI (`DATABASE_URL`, `CORS_ORIGINS`,
-   `API_BASE_URL`, and the Stripe keys if needed). `API_BASE_URL` is baked into
-   the frontend at build time, so it must be the full backend URL, e.g.
+3. **Networking**: a standalone Coolify database resource lives on the shared
+   `coolify` docker network, separate from the app's own per-deployment
+   network — that's why `docker-compose.coolify.yml` explicitly attaches
+   `backend` to both `default` and `coolify`. No action needed unless you add
+   more services that also need to reach the database.
+4. **Domains**: assign two domains — one to `frontend` (port `80`), one to
+   `backend` (port `8000`) — e.g. `app.example.com` and `api.example.com`.
+   Coolify handles SSL for both automatically once real DNS points at the
+   server (for local/no-domain testing, a wildcard DNS service like
+   `<ip>.sslip.io` works too, over HTTP only).
+5. **Environment variables**: set the variables listed in
+   `.env.coolify.example` (`DATABASE_URL`, `CORS_ORIGINS`, `API_BASE_URL`, and
+   the Stripe keys if needed). `API_BASE_URL` is baked into the frontend at
+   build time, so it must be the full backend URL including `/api`, e.g.
    `https://api.example.com/api`; `CORS_ORIGINS` must be the full frontend URL
    (`https://app.example.com`) so the backend accepts cross-origin requests
    from it.
-5. Deploy. Backend tables are created and seeded automatically on first boot,
+6. Deploy. Backend tables are created and seeded automatically on first boot,
    same as local dev.
