@@ -11,6 +11,9 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     expose:
       - "8000"
+    networks:
+      - default
+      - coolify
 
   frontend:
     build:
@@ -22,3 +25,7 @@ services:
       - backend
     expose:
       - "80"
+
+networks:
+  coolify:
+    external: true
